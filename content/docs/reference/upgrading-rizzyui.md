@@ -3,7 +3,7 @@ title: "Upgrading RizzyUI"
 description: "Move a RizzyUI app from Rizzy 5 and htmx 2 to RizzyUI 1.0 on Rizzy 6 and htmx 4."
 summary: "The setup and component changes needed to upgrade RizzyUI to 1.0 on Rizzy 6 and htmx 4."
 date: 2026-11-18T12:00:00-05:00
-lastmod: 2026-11-18T19:00:00-05:00
+lastmod: 2026-11-30T12:00:00-05:00
 draft: false
 weight: 910
 toc: true
@@ -23,6 +23,7 @@ and the [changelog](https://github.com/JalexSocial/RizzyUI/blob/main/CHANGELOG.m
 
 | RizzyUI | Rizzy | htmx | .NET |
 |---|---|---|---|
+| 1.0.0-preview.4 | 6.0.0-preview.4 | 4.0.1+ | 10 (apps on 11 work) |
 | 1.0.0-preview.3 | 6.0.0-preview.3 | 4.0.1+ | 10 (apps on 11 work) |
 | 1.0.0-preview.2 | 6.0.0-preview.3 | 4.0.1+ | 10 (apps on 11 work) |
 | 1.0.0-preview.1 | 6.0.0-preview.3 | 4.0.1+ | 10 (apps on 11 work) |
@@ -95,6 +96,34 @@ to reference `Rizzy` yourself.
 Behavior you may notice: dialogs and sheets close on Escape and return focus to their trigger (set
 `CloseOnEscape="false"` to keep the old behavior); forms and `hx-*` buttons inside dialogs use htmx;
 labels no longer render resource keys.
+
+## Changes in 1.0.0-preview.4
+
+Apps already on preview.3 may need to adjust for these changes in 1.0.0-preview.4
+([release notes]({{<ref "/docs/release/rizzyui/rizzyui-1.0.0-preview.4.md">}})). It requires
+Rizzy 6.0.0-preview.4, which the `RizzyUI` package brings.
+
+| Change | What to do |
+|---|---|
+| `RzCheckboxGroup`, `RzRadioGroup`, `RzCombobox`, `RzFileInput` and `RzInputOTP` post the model path (`Model.Country`) instead of the bare name | Bind the model with its prefix (`[SupplyParameterFromForm]`, `[FromForm(Name = "Model")]`), or set `Name="Country"` on the component |
+| `x-data`, `x-init` or `x-load` on a component, or on the child of an `AsChild` component, throws | Move application state to an ancestor (`<span x-data="..." class="contents">`); reach the component with `x-syncprop`, its events or `Rizzy.$data` |
+| `x-model` on a component without a value throws | Use `x-syncprop` or the component's events; form inputs, input-group inputs, `CommandInput` and `RzColorSwatch` still take `x-model` |
+| `x-show`, `x-cloak`, `x-transition` on overlay or collapsible content throw; a component's own `x-ref` names are reserved | Open and close through the parent component or its events; rename the ref |
+| An `x-bind` of an attribute the component computes (for example `aria-pressed` on `RzToggle`) is dropped with a Development warning | Set it through the component's parameters or state |
+| `RzDateEdit` has no default `aria-label` | Give the field a `FieldLabel`, or set `AriaLabel` |
+| A custom theme overrides `RzCollapsible` | Build its descriptor for `RzAsChildComponent<RzCollapsible.Slots>` |
+| `Constants.Events.Dialog*` now hold `rz:modal-*` | Rebuild code that uses them; listeners on the literal `rz:dialog-after-open` (and the like) never ran: use the constants or `rz:modal-*` |
+| `Constants.CalendarEvents.ChangeView` and `SelectDate` are removed | Listen for `ClickArrow`, `ClickMonth` or `ClickYear`, `ClickDay`, or `change` on an `RzCalendarProvider` |
+| Carousel buttons sit 48px outside the slides, and slides have a 16px gap | Leave room around the carousel (`mx-12`), or keep the buttons inside with `class="left-2"` / `class="right-2"` |
+| `RzChart` fills its parent's height instead of a fixed minimum | Set a height on the chart or its parent |
+| Date components follow the request culture | Set `Locale` to keep a fixed language |
+| `DataTableSortToggle` is named by its label | Update tests that found sort buttons by "Sort ascending" |
+| `RzAvatar`, `RzIndicator`, `FieldError` and the file input trigger have no default role or label | Set `AriaLabel` where an element needs a name; update tests that used the old names |
+| A trigger's `AsChild` button child gets `type="button"` | Nothing, unless you relied on it submitting the form: set `type="submit"` on the child |
+| `TableRequestModel` is deprecated | Bind `RzDataTableState` with `StateInputName` |
+
+In Development, RizzyUI now logs a warning when a trigger without `AsChild` wraps a button or link
+(`<DialogTrigger><RzButton>`): set `AsChild` on the trigger.
 
 ## Changes in 1.0.0-preview.3
 
